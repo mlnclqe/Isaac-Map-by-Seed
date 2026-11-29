@@ -28,4 +28,4 @@ a = Analysis(
            *((str(file), "wiki-icons") for file in wiki_files)],
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="Isaac-Map-by-Seed", console=False, upx=False, icon=str(exe_icon))
+exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="IMbS", console=False, upx=False, icon=str(exe_icon))

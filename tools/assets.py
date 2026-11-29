@@ -1,21 +1,7 @@
 """Rebuild the room-view sprites in ``src/IMbS/render/assets`` from the user's own game files.
 
-The game is only read, never started. Optional wiki downloads fill icons the
-game archives cannot provide.
-
-    python tools/assets.py doors
-    python tools/assets.py rocks
-    python tools/assets.py pits
-    python tools/assets.py keepers
-    python tools/assets.py grid-icons
-    python tools/assets.py entity-icons [--replace] [--limit N]
-    python tools/assets.py segments                    # the bodies of Larry Jr., Chub and their kin
-    python tools/assets.py wiki-icons [--limit N]      # downloads from bindingofisaacrebirth.wiki.gg
-    python tools/assets.py fandom-icons                # downloads per tools/fandom_icon_map.tsv
-    python tools/assets.py replace-icons               # OVERWRITES icons listed in tools/wiki_icon_replacements.tsv
-    python tools/assets.py all [--with-downloads]      # every step above, which is what a fresh clone needs
-
-``--help`` lists them all; ``all`` is the one to run after cloning.
+Game sprites come from the installed game. The release carries selected Wiki icons.
+Run ``python tools/assets.py all`` to prepare local sprites for a source checkout.
 """
 
 from __future__ import annotations
@@ -24,10 +10,6 @@ import argparse
 import json
 import re
 import sys
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from collections import Counter
 from functools import lru_cache
 from io import BytesIO
@@ -40,7 +22,7 @@ sys.path.insert(0, str(V4 / "src"))
 from PIL import Image  # noqa: E402
 
 from IMbS.game_data.anm2 import parse_anm2  # noqa: E402
-from IMbS.game_data.archive import Archive, ArchiveError, ArchiveStack  # noqa: E402
+from IMbS.game_data.archive import ArchiveError, ArchiveStack  # noqa: E402
 from IMbS.game_data.install import packed_dir  # noqa: E402
 from IMbS.game_data.resources import game_files_root  # noqa: E402
 from IMbS.game_data.rooms import load_room_file  # noqa: E402
@@ -49,7 +31,6 @@ from IMbS.paths import FROZEN  # noqa: E402
 
 NEWEST_FIRST = ("repentance.a", "afterbirthp.a", "afterbirth.a", "graphics.a")
 WIKI_SOURCES = ASSETS / "entity_icons" / "_wiki_sources.json"
-BROWSER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
 ROOM_FILES = (
     "00.special rooms.stb", "01.basement.stb", "02.cellar.stb", "03.burning basement.stb", "04.caves.stb",
     "05.catacombs.stb", "06.flooded caves.stb", "07.depths.stb", "08.necropolis.stb", "09.dank depths.stb",
@@ -128,15 +109,6 @@ def used_entities() -> Counter:
                         if option.entity_type < 1000:
                             counts[(option.entity_type, option.variant)] += 1
     return counts
-
-
-def download(url: str, headers: dict[str, str] | None = None) -> bytes | None:
-    request = urllib.request.Request(url, headers={"User-Agent": BROWSER_AGENT, **(headers or {})})
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            return response.read()
-    except (urllib.error.URLError, TimeoutError, OSError):
-        return None
 
 
 # --- doors / rocks / pits / keepers ------------------------------------------------
@@ -528,176 +500,6 @@ def build_segments(_args) -> int:
     return 0 if not missing else 1
 
 
-NAMES_FILE = V4 / "src" / "IMbS" / "contents" / "entity_names.json"
-
-
-def build_entity_names(_args) -> int:
-    """Rebuild the enemy names in ``contents/entity_names.json``, one per (type, variant).
-
-    The old table held one name per type, so every variant of an enemy was called after the first entry of its id --
-    a Flaming Hopper read "Hopper", a Drowned Charger read "My Shadow" (another entity that reuses id 23). That was
-    harmless while nothing predicted variants; the spawn-time swaps (``room_contents._MORPHS``) place them now.
-    The other tables (pickups, slots, grid, pressure plates, effects) are kept as they are.
-    """
-
-    strings: dict[str, str] = {}
-    table = game_files_root() / "stringtable.sta"
-    if table.is_file():
-        for key in ElementTree.parse(table).getroot().iter("key"):
-            texts = key.findall("string")
-            if texts and texts[0].text:
-                strings.setdefault(key.attrib["name"], texts[0].text.strip())
-
-    def label(node) -> str | None:
-        raw = node.attrib.get("name", "")
-        if raw.startswith("#"):
-            return strings.get(raw[1:])
-        return raw or None
-
-    variants: dict[str, str] = {}
-    per_type: dict[str, str] = {}
-    for node in ElementTree.parse(game_files_root() / "entities2.xml").getroot().iter("entity"):
-        entity_type, variant = int(node.attrib["id"]), int(node.attrib.get("variant", "0"))
-        name = label(node)
-        if not name:
-            continue
-        variants.setdefault(f"{entity_type}.{variant}", name)
-        if variant == 0:  # the plain one names the type, which is what an unknown variant falls back to
-            per_type.setdefault(str(entity_type), name)
-
-    data = json.loads(NAMES_FILE.read_text(encoding="utf-8"))
-    kept = {key: value for key, value in data.items() if key not in ("entities", "entity_variants")}
-    before = len(data.get("entities", {}))
-    data = {"entities": per_type, "entity_variants": variants, **kept}
-    NAMES_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
-    print(f"entity names: {len(per_type)} types (was {before}), {len(variants)} type/variant pairs")
-    return 0
-
-
-WIKI_IMAGES = "https://bindingofisaacrebirth.wiki.gg/images/"
-FANDOM_CDN = "https://static.wikia.nocookie.net/bindingofisaac/images/"
-
-
-def download_wiki_icons(args) -> int:
-    """Icons still missing: try wiki.gg file names built from the entity's names."""
-
-    strings = {}
-    game_dir = packed_dir()
-    if game_dir is not None and (game_dir / "afterbirthp.a").is_file():
-        data = Archive(game_dir / "afterbirthp.a").read("resources/stringtable.sta")
-        for key in ElementTree.fromstring(data).iter("key") if data else ():
-            texts = key.findall("string")
-            if texts and texts[0].text:
-                strings.setdefault(key.attrib["name"], texts[0].text.strip())
-    names: dict[tuple[int, int], list[str]] = {}
-    for node in ElementTree.parse(game_files_root() / "entities2.xml").getroot().iter("entity"):
-        key = (int(node.attrib["id"]), int(node.attrib.get("variant", "0")))
-        if key in names:
-            continue
-        raw, found = node.attrib.get("name", ""), []
-        if raw.startswith("#") and raw[1:] in strings:
-            found.append(strings[raw[1:]])
-        elif raw and not raw.startswith("#"):
-            found.append(raw)
-        stem = re.sub(r"^\d+\.\d+_", "", Path(node.attrib.get("anm2path", "")).stem)
-        if stem:
-            found += [stem, re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stem)]
-        names[key] = found
-
-    sources, not_found, fetched, checked = load_sources(), [], 0, 0
-    for entity_type, variant in (key for key, _ in used_entities().most_common()):
-        target = ASSETS / "entity_icons" / f"{entity_type}.{variant}.png"
-        if target.exists() or (ASSETS / "entity_icons" / f"{entity_type}.png").exists():
-            continue
-        if args.limit and checked >= args.limit:
-            break
-        checked += 1
-        tried = []
-        for name in names.get((entity_type, variant), []):
-            clean = re.sub(r"\s+", " ", name.replace("_", " ")).strip()
-            for form in (clean, clean.title(), clean[:1].upper() + clean[1:]):
-                file_name = form.replace(" ", "_") + ".png"
-                if form and file_name not in tried:
-                    tried.append(file_name)
-        for file_name in tried:
-            data = download(WIKI_IMAGES + urllib.parse.quote(file_name))
-            time.sleep(0.3)
-            if data and data.startswith(b"\x89PNG\r\n\x1a\n"):
-                target.write_bytes(data)
-                sources[target.name] = WIKI_IMAGES + file_name
-                fetched += 1
-                break
-        else:
-            not_found.append(f"{entity_type}.{variant}")
-    save_sources(sources)
-    print(f"wiki icons: {fetched} of {checked} downloaded; not found: {' '.join(not_found)}")
-    return 0
-
-
-def replace_icons(_args) -> int:
-    """Overwrite named icons with wiki.gg pictures listed in ``wiki_icon_replacements.tsv``.
-
-    The other two downloaders only fill icons that are missing, which is no use when an icon exists but is wrong (the
-    user's 2026-09-26 list: squashed art, the wrong pose). The file names are in the table because the wiki spells boss
-    variants out separately and several bosses have phase-specific pictures, so they cannot be derived from the entity
-    name. Each one is recorded in ``_wiki_sources.json``, which ``entity-icons --replace`` leaves alone.
-    """
-
-    table = Path(__file__).with_name("wiki_icon_replacements.tsv")
-    sources, written, failed = load_sources(), [], []
-    for line in table.read_text(encoding="utf-8").splitlines():
-        if not line.strip() or line.startswith("#") or line.startswith("id\t"):
-            continue
-        entity_id, wiki_file = (line.split("\t") + ["", ""])[:2]
-        target = ASSETS / "entity_icons" / f"{entity_id}.png"
-        url = WIKI_IMAGES + urllib.parse.quote(wiki_file.replace(" ", "_"))
-        data = download(url)
-        try:
-            image = Image.open(BytesIO(data)).convert("RGBA") if data else None
-        except OSError:
-            image = None
-        if image is None:
-            failed.append(f"{entity_id} ({wiki_file})")
-            continue
-        trim(image).save(target)
-        sources[target.name] = url
-        written.append(entity_id)
-        time.sleep(0.3)
-    save_sources(sources)
-    print(f"replaced {len(written)} icons: {' '.join(written)}")
-    if failed:
-        print(f"failed: {', '.join(failed)}")
-    return 0 if not failed else 1
-
-
-def download_fandom_icons(_args) -> int:
-    table = Path(__file__).with_name("fandom_icon_map.tsv")
-    sources, fetched, failed = load_sources(), 0, []
-    for line in table.read_text(encoding="utf-8").splitlines()[1:]:
-        if not line.strip():
-            continue
-        entity_id, path, note = (line.split("\t") + [""])[:3]
-        target = ASSETS / "entity_icons" / f"{entity_id}.png"
-        if target.exists():
-            continue
-        url = f"{FANDOM_CDN}{path}/revision/latest?path-prefix=ru"
-        data = download(url, {"Referer": "https://bindingofisaac.fandom.com/"})
-        try:
-            image = Image.open(BytesIO(data)).convert("RGBA") if data else None
-        except OSError:
-            image = None
-        if image is None:
-            failed.append(f"{entity_id} {note}")
-            continue
-        trim(image).save(target)
-        sources[target.name] = url
-        fetched += 1
-        time.sleep(0.3)
-    save_sources(sources)
-    print(f"fandom icons: {fetched} downloaded; failed: {failed}")
-    return 0 if not failed else 1
-
-
 def _anm2_frame(game: GameFiles, anm2_path: str, animation_name: str, frame_index: int = 0,
                 sheet_override: str | None = None) -> tuple[Image.Image, tuple[int, int]] | None:
     """One frame of an anm2 animation, all visible layers composed; returns the picture and the origin inside it."""
@@ -1068,64 +870,14 @@ def build_character_faces(_args) -> int:
 #
 # These are the game's own files with one number changed, i.e. game content, so they are not in the repository
 # (.gitignore); this command rebuilds them on a machine that has the game.
-MOD_RESOURCES = (
-    # the splash with the boss's name, 100 frames at 30 fps before every boss fight
-    "gfx/ui/boss/versusscreen.anm2",
-    "gfx/ui/boss/versusscreen_mother.anm2",
-    "gfx/ui/boss/versusscreen_dogma.anm2",
-    # the screen between two floors: nightmare_bg's Intro is 60 frames and the scene the game picks on top of it
-    # is 138, so about 6.5 s of a floor change at 30 fps -- measured as 8-12 s of a game that does not update
-    *(f"gfx/ui/stage/nightmare{number}.anm2" for number in range(1, 18)),
-    "gfx/ui/stage/nightmare_bg.anm2",
-    "gfx/ui/stage/nightmare_dc.anm2",
-    "gfx/ui/stage/nightmare_dogma.anm2",
-)
-MOD_RESOURCE_FRAMES = 2  # what every animation's FrameNum becomes
-
-
-def build_mod_resources(_args) -> int:
-    game = GameFiles()
-    out = Path(__file__).resolve().parent / "game_mod" / "MapExactPilot" / "resources"
-    written, missing = [], []
-    for name in MOD_RESOURCES:
-        data = game.read("resources/" + name)
-        if data is None:
-            missing.append(name)
-            continue
-        text = data.decode("utf-8", "replace")
-        text, count = re.subn(r'(<Animation Name="[^"]*" FrameNum=")\d+(")',
-                              rf"\g<1>{MOD_RESOURCE_FRAMES}\g<2>", text)
-        target = out / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8", newline="")
-        written.append(f"{name} ({count} animations)")
-    for line in written:
-        print(f"  {line}")
-    print(f"mod resources: {len(written)} written to {out}" + (f", not in the game: {missing}" if missing else ""))
-    return 0
-
-
-# --- all -------------------------------------------------------------------------
-
-
-# What a fresh clone needs, in the order it needs it: the names first (the icon steps look entities up by name), then
-# the sprites, then the icons -- game art for every entity that has it, and the two downloaders for the rest.
-# ``replace-icons`` goes last of all, because it overwrites icons the steps before it wrote.
-GAME_COMMANDS = ("entity-names", "doors", "rocks", "pits", "pills", "keepers", "dice-floor", "grid-extra", "items",
-                 "trinkets", "cards", "character-faces", "hearts", "grid-icons", "entity-icons", "segments",
-                 "mod-resources")
-DOWNLOAD_COMMANDS = ("wiki-icons", "fandom-icons", "replace-icons")
-
 HANDLERS = {
-    "entity-names": build_entity_names, "doors": build_doors, "rocks": build_rocks, "pits": build_pits,
-    "pills": build_pills, "keepers": build_keepers, "dice-floor": build_dice_floor, "grid-extra": build_grid_extra,
+    "doors": build_doors, "rocks": build_rocks, "pits": build_pits, "pills": build_pills,
+    "keepers": build_keepers, "dice-floor": build_dice_floor, "grid-extra": build_grid_extra,
     "items": build_items, "trinkets": build_trinkets, "cards": build_cards,
-    "character-faces": build_character_faces,
-    "hearts": build_hearts, "grid-icons": build_grid_icons, "entity-icons": build_entity_icons,
-    "segments": build_segments,
-    "mod-resources": build_mod_resources, "wiki-icons": download_wiki_icons,
-    "fandom-icons": download_fandom_icons, "replace-icons": replace_icons,
+    "character-faces": build_character_faces, "hearts": build_hearts,
+    "grid-icons": build_grid_icons, "entity-icons": build_entity_icons, "segments": build_segments,
 }
+
 
 def packaged_assets_ready() -> bool:
     return (ASSETS / ".game-art-v1").is_file()
@@ -1170,21 +922,20 @@ def prepare_packaged_assets() -> None:
                 (out / filename).write_bytes(data)
     (ASSETS / "entity_icons").mkdir(exist_ok=True)
     try:
-        for name in GAME_COMMANDS:
-            if name not in ("entity-names", "mod-resources"):
-                HANDLERS[name](argparse.Namespace(replace=False, limit=0))
+        for handler in HANDLERS.values():
+            handler(argparse.Namespace(replace=False, limit=0))
         install_bundled_wiki_icons()
         (ASSETS / ".game-art-v1").touch()
     finally:
         _packed_stack.cache_clear()
 
 
-def build_all(args) -> int:
+def build_all(_args) -> int:
     """Every step in turn. One step that cannot build its sprites must not cost the clone the other sixteen, so a
     failure is only printed and counted; a missing game installation (``SystemExit``) still stops the batch, because
     nothing after it would work either."""
 
-    names = list(GAME_COMMANDS) + (list(DOWNLOAD_COMMANDS) if args.with_downloads else [])
+    names = list(HANDLERS)
     failed = []
     for number, name in enumerate(names, 1):
         print(f"[{number}/{len(names)}] {name}")
@@ -1196,10 +947,9 @@ def build_all(args) -> int:
         except Exception as error:  # noqa: BLE001
             print(f"  {type(error).__name__}: {error}")
             failed.append(name)
-    skipped = "" if args.with_downloads else f"; not run (needs the internet): {', '.join(DOWNLOAD_COMMANDS)}"
     print("")
     print(f"all: {len(names) - len(failed)} of {len(names)} done" +
-          (f"; failed: {', '.join(failed)}" if failed else "") + skipped)
+          (f"; failed: {', '.join(failed)}" if failed else ""))
     return 0 if not failed else 1
 
 
@@ -1207,19 +957,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     for name, handler in HANDLERS.items():
-        if name not in ("entity-icons", "wiki-icons"):
+        if name != "entity-icons":
             commands.add_parser(name).set_defaults(run=handler)
     icons = commands.add_parser("entity-icons")
     icons.add_argument("--replace", action="store_true", help="overwrite existing icons with game art (except KEEP_ICONS)")
     icons.add_argument("--limit", type=int, default=0)
     icons.set_defaults(run=build_entity_icons)
-    wiki = commands.add_parser("wiki-icons")
-    wiki.add_argument("--limit", type=int, default=0)
-    wiki.set_defaults(run=download_wiki_icons)
-    every = commands.add_parser("all")
-    every.add_argument("--with-downloads", action="store_true",
-                       help="also fetch the icons the game has no art for (wiki.gg and fandom)")
-    every.set_defaults(run=build_all)
+    commands.add_parser("all").set_defaults(run=build_all)
     args = parser.parse_args()
     return args.run(args)
 
