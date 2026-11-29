@@ -1,0 +1,529 @@
+@font-face { font-family: "Manrope"; font-weight: 400 800; font-display: swap; src: url("/web/fonts/Manrope-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; font-weight: 400 800; font-display: swap; src: url("/web/fonts/Manrope-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500 700; font-display: swap; src: url("/web/fonts/JetBrainsMono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500 700; font-display: swap; src: url("/web/fonts/JetBrainsMono-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+
+:root {
+  --bg: #0c0c0e;
+  --panel: #121215;
+  --card: #19191d;
+  --raised: #1f1f24;
+  --control: #1b1b20;
+  --line: #222228;
+  --border: #2a2a31;
+  --border-strong: #3a3a44;
+  --text: #ececf1;
+  --text-2: #c8c8d2;
+  --muted: #9a9aa6;
+  --faint: #6a6a76;
+  --accent: #e0533d;
+  --accent-hover: #ea664f;
+  --accent-soft: #2a1715;
+  --accent-line: #5a2a23;
+  --accent-text: #ffb4a6;
+  --ring: #f0604a;
+  --good: #6fbf87;
+  --warn: #e2c575;
+  --error: #ef7b6b;
+  --gold: #b38707;
+  --radius: 10px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; scrollbar-color: #53535f var(--panel); scrollbar-width: thin; }
+html, body { height: 100%; }
+body {
+  display: flex; flex-direction: column; margin: 0; background: var(--bg); color: var(--text); overflow: hidden;
+  font: 400 14px/1.45 Manrope, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+img.px, .px img, image { image-rendering: pixelated; }
+[hidden] { display: none !important; }
+.grow { flex-grow: 1; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.caption { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .6px; }
+
+/* --- top bar ------------------------------------------------------------------ */
+.topbar {
+  flex: 0 0 60px; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+/* The co-op face is 32 px with an empty border: drawn at exactly 2x (sharp pixels), cut to the face itself. */
+.brand .logo { position: relative; width: 40px; height: 36px; overflow: hidden; flex-shrink: 0; }
+.brand .logo img { position: absolute; left: -12px; top: -14px; width: 64px; height: 64px; }
+.brand-name { font-size: 15px; font-weight: 800; letter-spacing: .2px; color: var(--text); }
+.brand-by { font-size: 11px; color: var(--faint); font-weight: 600; letter-spacing: .3px; }
+.seed-chip {
+  display: flex; flex-shrink: 0; align-items: center; gap: 8px; height: 38px; padding: 0 12px;
+  border-radius: var(--radius); background: var(--control); border: 1px solid var(--border);
+}
+.seed-chip .muted { font-size: 12px; }
+.seed-chip { padding-right: 5px; }
+.copy-button {
+  width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; transition: background .18s var(--ease), color .18s var(--ease);
+}
+.copy-button:hover { background: #2a2a31; color: var(--text); }
+.copy-button.done { color: var(--good); }
+.seed-input, .seed-text {
+  font: 600 15px "JetBrains Mono", Consolas, monospace; letter-spacing: 1.5px; color: var(--text);
+  white-space: nowrap;
+}
+.seed-input { width: 104px; background: transparent; border: 0; outline: none; padding: 0; text-transform: uppercase; user-select: text; }
+.version-warning {
+  flex-shrink: 0; font-size: 12px; color: var(--warn); line-height: 1.3; padding: 6px 18px;
+  border-bottom: 1px solid #4a4020; background: #221e10;
+}
+
+.segmented {
+  display: flex; padding: 3px; gap: 2px; border-radius: var(--radius);
+  background: var(--control); border: 1px solid var(--border);
+}
+.segmented button {
+  height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent;
+  color: #a3a3ae; font-size: 13px; font-weight: 600; white-space: nowrap;
+  transition: background .18s var(--ease), color .18s var(--ease);
+}
+.segmented button:hover:not(:disabled):not(.on) { background: #26262c; color: var(--text); }
+.segmented button.on { background: #33333c; color: #fff; font-weight: 700; }
+.segmented.locked button:not(.on) { display: none; }
+/* Auto mode before a run is read: the one button is a placeholder, not a choice. */
+.segmented.empty button.on { background: transparent; color: var(--muted); font-weight: 600; min-width: 54px; }
+.segmented.mode button.on { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.segmented.mode button.on::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ring);
+  margin-right: 7px; vertical-align: 1px;
+}
+.segmented.wide { width: 100%; }
+.segmented.wide button { flex: 1; padding: 0 6px; }
+/* The setup card's keys/coins/health rows: same control, a size down so the three of them fit one column. */
+.segmented.small { padding: 2px; }
+.segmented.small button { height: 26px; padding: 0 4px; font-size: 12px; }
+/* The health row answers with the HUD's own hearts instead of words, so its buttons hold pictures. */
+/* 32 px is the 16 px heart doubled exactly; 24 px halved a pixel here and there and the hearts came out ragged. */
+.segmented button .heart { width: 32px; height: 32px; image-rendering: pixelated; vertical-align: -9px; }
+.segmented button .heart + .heart { margin-left: 1px; }
+.segmented.small button:has(.heart) { height: 38px; }
+
+.icon-button {
+  width: 38px; height: 38px; flex-shrink: 0; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--control); color: var(--text-2); display: flex; align-items: center; justify-content: center;
+  transition: background .18s var(--ease);
+}
+.icon-button:hover { background: #26262c; }
+
+/* --- body --------------------------------------------------------------------- */
+.body { position: relative; display: flex; flex: 1; min-height: 0; }
+
+.rail {
+  width: 288px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px;
+  background: var(--panel); border-right: 1px solid var(--line); overflow: hidden auto;
+}
+.card {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px;
+  background: var(--card); border: 1px solid #26262d;
+}
+.card .hint { font-size: 13px; color: var(--muted); line-height: 1.5; white-space: pre-line; }
+.run-head { display: flex; align-items: center; gap: 10px; }
+.face-box {
+  width: 42px; height: 42px; border-radius: 10px; background: #24242a; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.face-box img { width: 64px; height: 64px; flex-shrink: 0; }
+.run-head .title { font-size: 14px; font-weight: 700; }
+.run-head .sub { font-size: 12px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.stat {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; border-radius: 8px;
+  background: #222227; font-weight: 700; font-size: 14px;
+}
+.stat.small-text { font-size: 12px; }
+.stat img { image-rendering: pixelated; }
+/* Bombs and treasure rooms: read from the save, but the generator does not use them -- marked apart in yellow. */
+.stats.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat.unused { background: #2b2412; color: #e2c575; box-shadow: inset 0 0 0 1px #4a4020; cursor: help; }
+.note { font-size: 12px; color: var(--warn); line-height: 1.45; }
+
+.primary-button, .secondary-button, .ghost-button {
+  height: 42px; border-radius: var(--radius); font-size: 14px; font-weight: 700; display: flex;
+  align-items: center; justify-content: center; gap: 8px; padding: 0 16px;
+  transition: background .18s var(--ease), transform .12s var(--ease), border-color .18s var(--ease);
+}
+.primary-button { border: 0; background: var(--accent); color: #fff; }
+.primary-button:hover:not(:disabled) { background: var(--accent-hover); }
+.primary-button:active:not(:disabled), .secondary-button:active:not(:disabled) { transform: scale(.98); }
+.secondary-button { border: 1px solid var(--border-strong); background: #202026; color: var(--text); }
+.secondary-button:hover:not(:disabled) { background: #28282f; }
+.ghost-button { height: 36px; flex: 1; border: 1px solid var(--border); background: transparent; color: var(--text-2); font-size: 13px; }
+.ghost-button:hover:not(:disabled) { background: #1d1d22; }
+.link-button { border: 0; background: none; color: #f07a64; font-size: 12px; font-weight: 700; padding: 0; }
+.link-button:hover { color: #ff9a86; }
+
+.field-label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .6px; margin-bottom: -4px; }
+/* Opens the chapter picker; it shows the chosen floor the way the old dropdown did. */
+.picker-button {
+  height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: var(--radius);
+  background: var(--control); border: 1px solid var(--border); color: var(--text); font: 700 14px Manrope, sans-serif;
+  transition: background .18s var(--ease), border-color .18s var(--ease);
+}
+.picker-button:hover { background: #26262c; border-color: var(--border-strong); }
+.picker-button .picked { flex-grow: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-button svg { color: var(--muted); flex-shrink: 0; }
+.problem { font-size: 12px; color: var(--warn); line-height: 1.4; }
+
+/* The picker itself: a card per chapter, both ways down inside it. */
+.floor-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-items: start; }
+.floor-group {
+  display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px;
+  background: #1a1a1f; border: 1px solid var(--border);
+}
+.floor-group .caption { text-align: center; }
+.floor-list { display: flex; flex-direction: column; gap: 4px; }
+.floor-group.wide { grid-column: span 2; }
+.floor-group.wide .floor-list { display: grid; grid-template-columns: 1fr 1fr; }
+.floor-option {
+  height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: #212128;
+  color: var(--text-2); font-size: 13px; font-weight: 700; text-align: left;
+  transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease);
+}
+.floor-option:hover { background: #2d2d36; color: var(--text); }
+/* The other path of the chapter (Downpour, Mines, Mausoleum, Corpse) in its own colour, as the game's map has it. */
+.floor-option.alt { background: #1b2430; color: #93b6d8; }
+.floor-option.alt:hover { background: #24344a; color: #cfe3f5; }
+.floor-option.on { background: var(--accent-soft); border-color: var(--accent-line); color: #fff; }
+
+/* "Этаж перестроен": a line of its own under the run card, out of the way until the floor is built again. */
+.rebuild-card { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -6px; }
+.rebuild-card .rebuild { flex: 1 0 100%; border-color: #6a5a28; color: #f0dc9e; }
+.rebuild-card .rebuild:hover { background: #2e2812; }
+
+.route { display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-height: 0; }
+.route-head { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px; }
+.route-list { display: flex; flex-direction: column; gap: 3px; overflow: auto; }
+.route-item {
+  display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent;
+  color: var(--muted); background: none; text-align: left; font-size: 14px; flex-shrink: 0;
+  transition: background .18s var(--ease), color .18s var(--ease);
+}
+button.route-item:hover { background: #1b1b20; color: var(--text); }
+.route-item .dot { width: 16px; display: flex; justify-content: center; }
+.route-item.current { height: 40px; background: var(--accent-soft); border-color: var(--accent-line); color: #fff; font-weight: 800; }
+.route-item.current .now { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--accent-text); }
+.route-item.ahead { color: #5d5d68; cursor: default; }
+.route-item.optional { border: 1px dashed #4a4020; cursor: help; }
+.route-item .skip { margin-left: auto; font-size: 11px; font-weight: 700; color: #8a7a4a; white-space: nowrap; }
+.route-empty { font-size: 13px; color: var(--faint); padding: 4px; }
+/* In the top bar, left of the brand: out of the rail the pill list fits without being folded away. */
+.exports { display: flex; gap: 8px; flex-shrink: 0; }
+.exports .ghost-button { flex: none; padding: 0 12px; }
+.exports .output-folder { width: 36px; padding: 0; }
+.output-folder img { width: 26px; height: 26px; }
+
+/* --- map ---------------------------------------------------------------------- */
+.stage {
+  position: relative; flex-grow: 1; min-width: 0; overflow: hidden;
+  background-color: #111114; background-image: radial-gradient(#25252b 1px, transparent 1px); background-size: 22px 22px;
+}
+.stage-head {
+  position: absolute; left: 28px; right: 28px; top: 22px; z-index: 3; display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 16px; pointer-events: none;
+}
+.stage-head > * { pointer-events: auto; }
+.floor-title { font-size: 30px; font-weight: 800; letter-spacing: -.4px; line-height: 1.15; }
+.floor-subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.viewport { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.viewport.dragging { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; will-change: transform; }
+.room-shape { cursor: pointer; }
+/* The room's own picture fills its shape; the type-coloured outline is drawn over it so it is not half-covered. */
+.room-art { image-rendering: pixelated; pointer-events: none; }
+.room-edge { pointer-events: none; }
+.room-mark {
+  image-rendering: pixelated; pointer-events: none;
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
+}
+/* Nothing inside the map animates, and the pointed-at room is lit by a sheet of white rather than a filter. Both are
+   the same bug: while a filter or a transition runs, the browser rasterises the whole map on a layer of its own,
+   snapped to whole screen pixels, and every icon on it jumped a pixel and back for the length of the animation. */
+.room-glow { fill: #ffffff; opacity: 0; pointer-events: none; }
+.room:hover .room-glow { opacity: .13; }
+/* A room the panel has nothing to say about does not open: it is not lit and the pointer stays an arrow over it. */
+.room.shut .room-shape { cursor: default; }
+.room.shut:hover .room-glow { opacity: 0; }
+.room-select { fill: none; stroke: var(--ring); stroke-width: 3; opacity: 0; pointer-events: none; }
+.room.selected .room-select { opacity: 1; }
+/* The size comes from the map (drawMap), so a text mark is as big as the icon it stands in for. */
+.room-text {
+  font: 800 11px Manrope, sans-serif; fill: #e8e8ef; letter-spacing: .5px; pointer-events: none;
+  paint-order: stroke; stroke: #000; stroke-width: 6px; stroke-linejoin: round;
+}
+.badge-circle { fill: #f4eadb; stroke: #17130f; stroke-width: 2; }
+.badge-text { font: 800 12px Manrope, sans-serif; fill: #8e3f3d; pointer-events: none; }
+.placeholder {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  color: var(--muted); font-size: 15px; padding: 40px; pointer-events: none; white-space: pre-line;
+}
+.zoom {
+  position: absolute; right: 20px; top: 20px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px;
+  border-radius: 12px; background: var(--card); border: 1px solid #26262d;
+}
+.zoom button {
+  width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.zoom button:hover { background: #26262c; }
+.zoom span#zoom-value { width: 52px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.zoom-sep { width: 1px; height: 20px; background: #2e2e36; margin: 0 4px; }
+
+.tooltip {
+  position: fixed; z-index: 50; pointer-events: none; max-width: 300px; padding: 8px 11px; border-radius: 10px;
+  background: #1f1f25; border: 1px solid var(--border-strong); font-size: 13px; line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+}
+.tooltip b { font-weight: 800; }
+
+.busy {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 14px; align-items: center;
+  justify-content: center; background: rgba(12, 12, 14, .55); color: var(--text-2); font-weight: 600;
+  animation: fade .2s var(--ease);
+}
+.spinner {
+  width: 34px; height: 34px; border-radius: 50%; border: 3px solid #2c2c33; border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(-8px); } }
+
+.toasts { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast {
+  max-width: 560px; padding: 10px 16px; border-radius: 12px; background: #1f1f25; border: 1px solid var(--border-strong);
+  font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); animation: rise .25s var(--ease);
+  transition: opacity .3s var(--ease), transform .3s var(--ease); pointer-events: auto; white-space: pre-line;
+}
+.toast.good { border-color: #2f4a37; color: #bfe6c9; }
+.toast.warn { border-color: #4a4020; color: #f0dc9e; }
+.toast.error { border-color: #5a2a23; color: #ffc2b8; }
+.toast.leaving { opacity: 0; transform: translateY(-6px); }
+
+/* --- room drawer -------------------------------------------------------------- */
+/* It slides up from the bottom of the map rather than taking a column of its own: the map is the thing being read
+   now, and squeezing it to show a handful of item names was the wrong trade. It lives inside the map, so the rail
+   with the run's pills stays uncovered, and it is only as tall as it needs to be. */
+.drawer {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+  max-height: 44%; display: flex; flex-direction: column; gap: 16px; padding: 14px 18px;
+  background: rgba(22, 22, 26, .96); border-top: 1px solid var(--line); overflow: hidden auto;
+  box-shadow: 0 -18px 36px rgba(0, 0, 0, .45); animation: slide .25s var(--ease);
+}
+@keyframes slide { from { opacity: 0; transform: translateY(24px); } }
+/* Wide and short: the head on the left, the item sections beside it instead of under it. */
+.room-block { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 28px; }
+.room-block > .drawer-head { width: 100%; }
+.room-block > .note, .room-block > .muted { max-width: 340px; }
+.drawer-hint { font-size: 12px; color: var(--faint); text-align: center; }
+.drawer-head { display: flex; align-items: center; gap: 10px; }
+.drawer-icon {
+  width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.drawer-icon img { width: 32px; height: 32px; }
+.drawer-head .title { font-size: 16px; font-weight: 800; }
+.drawer-head .sub { font-size: 12px; color: var(--muted); }
+.drawer-head .icon-button { width: 32px; height: 32px; margin-left: auto; border: 0; background: #1f1f24; }
+/* Only left for a room with no layout to draw: the room itself is on the map now, not repeated in the panel. */
+.room-picture {
+  flex-shrink: 0; border-radius: 12px; border: 1px solid #26262d; background: #000;
+  display: flex; align-items: center; justify-content: center;
+}
+.room-picture .message { padding: 20px; color: var(--muted); font-size: 13px; text-align: center; }
+.section { display: flex; flex-direction: column; gap: 8px; }
+.item-row {
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid #26262d;
+}
+.item-row .pic { width: 44px; height: 44px; border-radius: 10px; background: #24242a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.item-row .pic img { max-width: 40px; max-height: 40px; image-rendering: pixelated; }
+.item-row .name { font-size: 14px; font-weight: 700; }
+.item-row .name .price { font-weight: 600; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.item-row .src { font-size: 12px; color: var(--muted); }
+.alt-items .item-row { opacity: .8; border-style: dashed; }
+/* In the bottom panel height is what is scarce: a section lays its items out in a row and keeps them small. */
+/* Capped, or a section with a note under it grows to the note's one-line width and takes the whole strip. */
+.drawer .section { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 6px; max-width: 520px; }
+.drawer .section > .caption, .drawer .section > .muted { width: 100%; }
+.drawer .item-row { padding: 4px 10px 4px 4px; gap: 8px; max-width: 250px; }
+.drawer .item-row .pic { width: 32px; height: 32px; border-radius: 8px; }
+.drawer .item-row .pic img { max-width: 28px; max-height: 28px; }
+.drawer .item-row .name { font-size: 13px; }
+.drawer .item-row .src { font-size: 11px; }
+.dice-box { padding: 10px 12px; border-radius: 12px; background: #221e10; border: 1px solid #4a4020; font-size: 13px; }
+.dice-box b { color: var(--warn); }
+.dice-actions { display: flex; gap: 8px; margin: 10px 0 6px; flex-wrap: wrap; }
+.dice-actions .reroll { border-color: #6a5a28; color: #f0dc9e; }
+.dice-actions .reroll:hover { background: #2e2812; }
+
+/* --- modals ------------------------------------------------------------------- */
+.modal-back {
+  position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: rgba(5, 5, 7, .62); animation: fade .18s var(--ease);
+}
+.modal {
+  width: 560px; max-width: 100%; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 18px;
+  padding: 24px 26px; border-radius: 18px; background: #16161a; border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55); animation: pop .22s var(--ease);
+}
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+.modal.wide { width: 700px; }
+.modal-head { display: flex; align-items: flex-start; gap: 10px; }
+.modal-title { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+.modal-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.modal-head .grow + button, .modal-head .icon-button { flex-shrink: 0; }
+.modal p { margin: 0; line-height: 1.55; color: var(--text-2); white-space: pre-line; user-select: text; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.modal-actions button { height: 42px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent-text); background: var(--accent-soft); border: 1px solid var(--accent-line); padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 5px; }
+.small-button { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-2); font-size: 13px; font-weight: 700; }
+.small-button:hover { background: #1f1f24; }
+
+/* The setup card is blocks in rows: the character across the top, keys/coins/health beside the visited rooms, then
+   items beside trinkets. Full-width bands read as one long list instead of a few small answers. */
+.setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.setup-block {
+  position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px;
+  background: #1a1a1f; border: 1px solid var(--border);
+}
+/* The side padding keeps a long caption clear of the help button in the corner, and centred all the same. */
+.setup-block .caption { line-height: 1.35; text-align: center; padding: 0 22px; }
+/* In the corner, not after the caption: behind a caption this long it was pushed onto a line of its own. */
+.block-help {
+  position: absolute; right: 8px; top: 8px; width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid var(--border); background: #212128; color: var(--muted); font-size: 12px; font-weight: 800;
+}
+.block-help:hover { background: #2d2d36; color: var(--text); }
+.setup-block .pictures { justify-content: center; }
+.setup-block.span-two { grid-column: 1 / -1; }
+
+/* Keys / coins / health: a label and its buttons per line, so the three fit a half-width column. */
+.stat-rows { display: flex; flex-direction: column; gap: 8px; }
+.stat-row { display: grid; grid-template-columns: 78px 1fr; align-items: center; column-gap: 8px; }
+.stat-row .label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.stat-row .label img { image-rendering: pixelated; flex-shrink: 0; }
+
+.tile {
+  width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--border); background: var(--raised); padding: 0;
+  display: flex; align-items: center; justify-content: center; transition: background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+/* Pointing at a tile has to read at a glance: the old #28282f was barely a shade off the resting background. */
+.tile:hover { background: #33333d; border-color: #4a4a57; }
+.tile.on { background: var(--accent-soft); border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+/* A face used to be drawn larger than its tile while an item sits small inside one, so the two rows read as
+   different sizes. Both are kept close now: the face inside the tile, the item art a touch bigger. */
+.tile img { width: 50px; height: 50px; pointer-events: none; }
+/* The no-red-hearts group is one tile like any other; the badge says how many characters it stands for. */
+.tile { position: relative; }
+.tile-count {
+  position: absolute; right: 3px; bottom: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: #33333c; color: var(--text-2); font-size: 11px; font-weight: 800; line-height: 16px; text-align: center;
+}
+.tile.on .tile-count { background: var(--accent); color: #fff; }
+/* What the group tile stands for, beside the tile: in the hint line this list took a second line and shoved the card. */
+.group-tip {
+  position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
+  background: #23232b; border: 1px solid #3a3a45; box-shadow: 0 12px 28px rgba(0, 0, 0, .5); pointer-events: none;
+}
+.group-tip div { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+/* Big enough to tell the characters apart: at 22px the faces were a guessing game. */
+.group-tip img { width: 40px; height: 40px; image-rendering: pixelated; }
+.pictures { display: flex; gap: 8px; flex-wrap: wrap; }
+.pic-toggle {
+  width: 68px; height: 68px; border-radius: 12px; border: 1px solid var(--border); background: var(--raised); padding: 0;
+  display: flex; align-items: center; justify-content: center; transition: background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.pic-toggle:hover { background: #33333d; border-color: #4a4a57; }
+.pic-toggle.on { background: var(--accent-soft); border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+.pic-toggle.gold { background: #3a2c08; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+/* The art is drawn at a whole multiple of its own size and nothing else: 32 px items and trinkets doubled to 64, the
+   16 px room icons tripled to 48. A fraction in between (56 from 32) smears every pixel it is made of. */
+.pic-toggle img { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.pic-toggle.room img { width: 48px; height: 48px; }
+/* A tile for something with no picture (a tracked room whose icon is missing) still has to say what it is. */
+.pic-toggle .tile-text { font-size: 11px; font-weight: 700; line-height: 1.1; padding: 0 4px; pointer-events: none; }
+/* The one line that names whatever you point at, so it has to be readable at a glance, not a footnote. Its height is
+   fixed at two lines: a longer text used to add a line and move everything under it, so the card jumped under the mouse. */
+.pic-info {
+  display: flex; align-items: center; gap: 10px; height: 60px; padding: 8px 14px; border-radius: 10px;
+  background: #212128; border: 1px solid var(--border); font-size: 14px; line-height: 1.4; color: var(--text-2);
+}
+.pic-info b { color: var(--text); }
+.pic-info span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* The line carries character faces as well as items now, so the picture is sized here instead of inline. */
+.pic-info img { max-width: 30px; max-height: 30px; image-rendering: pixelated; }
+
+.help-block { padding: 10px 14px; border-radius: 10px; }
+.help-block .head { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; margin-bottom: 6px; letter-spacing: .3px; }
+.help-block .head img { image-rendering: pixelated; height: 20px; }
+.help-block p { margin: 0 0 4px; font-size: 13px; }
+.help-block p .heart { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: -3px; }
+.help-stack { display: flex; flex-direction: column; gap: 0; border-radius: 12px; overflow: hidden; }
+
+.path-box {
+  flex-grow: 1; min-height: 40px; padding: 9px 12px; border-radius: 10px; background: var(--control); border: 1px solid var(--border);
+  font: 500 12px "JetBrains Mono", Consolas, monospace; color: var(--text-2); overflow-wrap: anywhere; user-select: text; white-space: pre-line;
+}
+.setting-row { display: flex; gap: 8px; align-items: stretch; }
+.setting-row button { height: auto; min-height: 40px; }
+.setting-mode { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.setting-switch {
+  display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 0;
+  border: 0; background: none; text-align: left;
+}
+.setting-switch-track {
+  display: flex; align-items: center; flex: 0 0 auto; width: 66px; height: 34px; padding: 3px;
+  background: var(--panel); border: 1px solid var(--border-strong); border-radius: 999px;
+  transition: background-color .2s, border-color .2s;
+}
+.setting-switch-thumb {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: #41414b; color: var(--text); font: 700 10px "JetBrains Mono", Consolas, monospace;
+  transition: transform .22s var(--ease), background-color .2s, color .2s;
+}
+.setting-switch-thumb > span { grid-area: 1 / 1; transition: opacity .14s; }
+.setting-switch-on, .setting-switch[aria-checked="true"] .setting-switch-off { opacity: 0; }
+.setting-switch[aria-checked="true"] .setting-switch-on { opacity: 1; }
+.setting-switch[aria-checked="true"] .setting-switch-track { background: var(--accent-soft); border-color: var(--accent-line); }
+.setting-switch[aria-checked="true"] .setting-switch-thumb { transform: translateX(32px); background: var(--accent-hover); color: #1d1111; }
+.setting-switch:hover .setting-switch-track { border-color: var(--muted); }
+.setting-switch:focus-visible { outline: none; }
+.setting-switch:focus-visible .setting-switch-track { outline: 2px solid var(--ring); outline-offset: 2px; }
+.setting-switch[aria-disabled="true"] { cursor: wait; }
+@media (prefers-reduced-motion: reduce) {
+  .setting-switch-track, .setting-switch-thumb, .setting-switch-thumb > span { transition: none; }
+}
+.settings-credits { margin-top: 16px; }
+
+/* A card of its own, like the run card: as a bare line of text it was easy to miss in the rail. */
+.pills-card {
+  display: flex; flex-direction: column; border-radius: 14px; background: var(--card); border: 1px solid #26262d;
+  flex-shrink: 0; overflow: hidden;
+}
+.pills-head {
+  display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 0; background: transparent;
+  color: var(--text-2); transition: background .18s var(--ease);
+}
+.pills-head:hover { background: #1f1f25; }
+.pills-mark { image-rendering: pixelated; flex: none; }
+.pills-head .chev { margin-left: auto; display: flex; color: var(--muted); transition: transform .18s var(--ease); }
+.pills-card.open .chev { transform: rotate(180deg); }
+.pills-list { display: flex; flex-direction: column; gap: 3px; padding: 0 12px 10px; max-height: 320px; overflow: auto; }
+.pill-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; min-height: 24px; }
+.pill-row i { width: 22px; flex: none; display: flex; align-items: center; justify-content: center; }
+.pill-row img { image-rendering: pixelated; flex: none; }

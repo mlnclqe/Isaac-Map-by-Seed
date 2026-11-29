@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "isaac-map-by-seed"
+version = "1.0.0"
+description = "Offline floor map viewer for The Binding of Isaac: Repentance+"
+requires-python = ">=3.11"
+dependencies = ["Pillow>=10.0", "pywebview>=5.0"]
+
+[project.optional-dependencies]
+build = ["PyInstaller>=6.22,<7"]
+
+[project.gui-scripts]
+isaac-map = "IMbS.app.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"IMbS.app" = ["web/*.html", "web/*.css", "web/*.js", "web/*.png", "web/fonts/*"]
+"IMbS.contents" = ["entity_names.json"]

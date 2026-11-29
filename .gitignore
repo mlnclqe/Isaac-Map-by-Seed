@@ -1,0 +1,9 @@
+/.venv/
+/build/
+/dist/
+/cache/
+/output/
+/src/IMbS/render/assets/
+__pycache__/
+*.py[cod]
+*.egg-info/
